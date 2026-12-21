@@ -164,7 +164,7 @@
     </header>
 
     <!-- Main Split Layout -->
-    <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden relative pb-16 lg:pb-0">
+    <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden relative pb-14 lg:pb-0">
         
         <!-- LEFT PANEL: AI Chatbot Interface -->
         <section id="panel-chat" class="w-full lg:w-[46%] xl:w-[42%] h-full min-h-0 flex flex-col bg-cream border-r border-cream-dark">
@@ -204,7 +204,7 @@
             </div>
 
             <!-- Chat Input Form -->
-            <form id="chat-form" class="p-3 sm:p-4 bg-white border-t border-cream-dark shrink-0">
+            <form id="chat-form" class="px-3 pt-2.5 pb-2 sm:p-4 bg-white border-t border-cream-dark lg:border-b-0 shrink-0">
                 <div class="flex items-center gap-2 bg-cream rounded-2xl border border-cream-dark focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 p-1.5 transition-all">
                     <textarea id="chat-input" rows="1" placeholder="Ketik jadwal atau pengeluaran..." class="flex-1 bg-transparent text-sm text-navy placeholder-navy-muted/70 px-3 py-2 leading-snug focus:outline-none resize-none max-h-28 overflow-y-auto" required></textarea>
                     <button id="chat-submit-btn" type="submit" class="bg-navy hover:bg-navy-light disabled:opacity-50 text-white rounded-xl p-2.5 transition-all shadow-sm shrink-0 flex items-center justify-center" title="Kirim pesan">
@@ -359,16 +359,16 @@
     </main>
 
     <!-- Mobile Bottom Navigation -->
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-cream-dark px-2 py-1.5 flex items-center justify-around z-30 shadow-lg">
-        <button type="button" onclick="window.switchMobileView('chat')" id="mob-nav-chat" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-sage font-semibold">
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-cream-dark/50 px-2 py-1 flex items-center justify-around z-30 shadow-sm h-14">
+        <button type="button" onclick="window.switchMobileView('chat')" id="mob-nav-chat" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-sage font-semibold">
             <i data-lucide="message-square" class="w-5 h-5"></i>
             <span class="text-[11px]">Chat AI</span>
         </button>
-        <button type="button" onclick="window.switchMobileView('jadwal')" id="mob-nav-jadwal" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-navy-muted font-medium">
+        <button type="button" onclick="window.switchMobileView('jadwal')" id="mob-nav-jadwal" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-navy-muted font-medium">
             <i data-lucide="calendar-days" class="w-5 h-5"></i>
             <span class="text-[11px]">Jadwal</span>
         </button>
-        <button type="button" onclick="window.switchMobileView('keuangan')" id="mob-nav-keuangan" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-navy-muted font-medium">
+        <button type="button" onclick="window.switchMobileView('keuangan')" id="mob-nav-keuangan" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-navy-muted font-medium">
             <i data-lucide="wallet" class="w-5 h-5"></i>
             <span class="text-[11px]">Keuangan</span>
         </button>
