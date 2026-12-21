@@ -507,6 +507,7 @@
         let scheduleFilter = 'all';
         let financeFilter = 'all';
         let isProcessing = false;
+        let hasSentH1Reminder = false;
 
         // Normalisasi tipe transaksi (mendukung format lama income/expense dan baru pemasukan/pengeluaran/tabungan)
         function normalizeTxType(type) {
@@ -524,12 +525,48 @@
             return `${year}-${month}-${day}`;
         }
 
+        function getTomorrowStr() {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
         function formatDateIndo(dateStr) {
             if (!dateStr) return '-';
             const parts = dateStr.split('-');
             if (parts.length !== 3) return dateStr;
             const date = new Date(parts[0], parts[1] - 1, parts[2]);
-            return date.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            return date.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatShortDateText(day, monthIdx, year) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const dd = String(day).padStart(2, '0');
+            const mmm = months[monthIdx] || 'Jan';
+            return `${dd} ${mmm} ${year}`;
+        }
+
+        function buildGoogleCalendarUrl(item) {
+            if (!item || !item.date) return '#';
+            const cleanDate = item.date.replace(/-/g, '');
+            const [hourStr = '09', minStr = '00'] = (item.time || '09:00').split(':');
+            const startHour = parseInt(hourStr, 10);
+            const endHour = (startHour + 1) % 24;
+            const startDateTime = `${cleanDate}T${String(startHour).padStart(2, '0')}${minStr}00`;
+            const endDateTime = `${cleanDate}T${String(endHour).padStart(2, '0')}${minStr}00`;
+
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: item.title || 'Agenda Baru',
+                dates: `${startDateTime}/${endDateTime}`,
+                details: 'Dicatat dari IAI - Daily',
+                ctz: 'Asia/Jakarta'
+            });
+            if (item.location) params.set('location', item.location);
+            return `https://calendar.google.com/calendar/render?${params.toString()}`;
         }
 
         function formatRupiah(num) {
@@ -576,6 +613,42 @@
         document.getElementById('mf-date').value = getTodayStr();
 
         // ==========================================
+        // PENGINGAT OTOMATIS H-1 DI CHAT
+        // ==========================================
+        function checkH1Reminders() {
+            if (hasSentH1Reminder) return;
+            const today = getTodayStr();
+            const storageKey = `iai_h1_reminded_${today}`;
+            if (sessionStorage.getItem(storageKey) === 'true') {
+                hasSentH1Reminder = true;
+                return;
+            }
+
+            const tomorrow = getTomorrowStr();
+            const tomorrowSchedules = schedules.filter(s => s.date === tomorrow && !s.completed);
+            if (tomorrowSchedules.length > 0) {
+                hasSentH1Reminder = true;
+                sessionStorage.setItem(storageKey, 'true');
+
+                const listText = tomorrowSchedules.map(s => {
+                    const loc = s.location ? ` (${s.location})` : '';
+                    return `• **${s.time} WIB** — ${s.title}${loc}`;
+                }).join('\n');
+
+                const reminderMsg = `🔔 **Pengingat H-1 (Jadwal Besok)**\n\nHalo! Sekadar mengingatkan, besok (${formatDateIndo(tomorrow)}) kamu punya **${tomorrowSchedules.length} agenda**:\n${listText}\n\nJangan lupa dipersiapkan ya!`;
+
+                messages.push({
+                    id: `h1-reminder-${today}`,
+                    role: 'assistant',
+                    text: reminderMsg,
+                    createdAt: Date.now()
+                });
+                renderMessages();
+                showToast(`Pengingat: ${tomorrowSchedules.length} jadwal untuk besok!`);
+            }
+        }
+
+        // ==========================================
         // FIREBASE INITIALIZATION & SYNC
         // ==========================================
         async function initFirebase() {
@@ -610,6 +683,7 @@
                 statusText.textContent = 'Mode Sesi Lokal';
                 seedWelcomeMessageIfEmpty();
                 renderAll();
+                checkH1Reminders();
             }
         }
 
@@ -628,6 +702,7 @@
                     return keyA.localeCompare(keyB);
                 });
                 renderSchedules();
+                checkH1Reminders();
             }, (err) => console.error("Schedules listener error:", err));
 
             onSnapshot(getUserCol('transactions'), (snap) => {
@@ -766,7 +841,11 @@ Konteks data pengguna saat ini:
 - Riwayat Transaksi Terbaru: ${JSON.stringify(transactions.slice(0, 10).map(t => ({ type: normalizeTxType(t.type), desc: t.description, amount: t.amount, category: t.category, date: t.date })))}
 
 Tugas kamu:
-1. Jika pengguna meminta mencatat jadwal/meeting/agenda, ekstrak ke array "schedules". Ubah kata waktu relatif seperti "besok", "lusa", "hari ini" menjadi format tanggal YYYY-MM-DD berdasarkan tanggal hari ini (${today}).
+1. Jika pengguna meminta mencatat jadwal/meeting/agenda, bertindaklah sebagai **sekretaris profesional** yang merangkum kalimat obrolan menjadi **judul agenda yang rapi, singkat, dan formal** (JANGAN menyalin mentah-mentah kalimat chat pengguna!). Ekstrak ke array "schedules":
+   - "title": Ringkasan rapi agenda (contoh: "1-on-1 dengan Nafia & Habibah – Kesiapan Penempatan Cabang Serpong"). Jika ada tanggal yang disebutkan di dalam judul, wajib tulis dengan format **DD MMM YYYY** (contoh: "04 Jan 2026").
+   - "date": Ubah waktu relatif seperti "besok", "lusa", "hari ini" atau tanggal eksplisit (misal "23 desember 2026" atau "4 januari 26") menjadi YYYY-MM-DD berdasarkan tanggal hari ini (${today}).
+   - "time": Format HH:mm (24 jam).
+   - "location": Tempat atau media rapat jika disebutkan (contoh: "Online (Zoom / Google Meet)" atau "Ruang Rapat Lantai 2").
 2. Jika pengguna meminta mencatat transaksi keuangan (bisa lebih dari satu item dalam satu kalimat), ekstrak ke array "transactions" dengan 3 tipe:
    - "pemasukan": uang masuk (gaji, bonus, transferan, dll).
    - "pengeluaran": uang keluar untuk konsumsi/biaya (beli kopi, makan, transport, bayar tagihan, dll).
@@ -847,26 +926,104 @@ Tugas kamu:
         function parseLocalFallback(text) {
             const lower = text.toLowerCase();
             const today = getTodayStr();
-            const tomorrowDate = new Date();
-            tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-            const tomorrowStr = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
+            const tomorrowStr = getTomorrowStr();
 
             const res = { reply: '', schedules: [], transactions: [] };
 
-            // Cek jadwal (misal: ada kata "jam", "besok", "meeting", "rapat", "agenda")
+            // Mapping nama bulan Indonesia
+            const monthMap = {
+                januari: '01', jan: '01',
+                februari: '02', feb: '02',
+                maret: '03', mar: '03',
+                april: '04', apr: '04',
+                mei: '05',
+                juni: '06', jun: '06',
+                juli: '07', jul: '07',
+                agustus: '08', agu: '08', agt: '08',
+                september: '09', sep: '09', sept: '09',
+                oktober: '10', okt: '10',
+                november: '11', nov: '11',
+                desember: '12', des: '12'
+            };
+
+            const explicitDateRegex = /(?:tanggal|tgl)?\s*(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|agt|september|sep|sept|oktober|okt|november|nov|desember|des)(?:\s+(\d{2,4}))?/i;
+            const explicitDateGlobalRegex = /(\d{1,2})\s+(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|agt|september|sep|sept|oktober|okt|november|nov|desember|des)(?:\s+(\d{2,4}))?/gi;
+            const dateMatch = text.match(explicitDateRegex);
             const timeMatch = text.match(/(?:jam|pukul)\s*(\d{1,2})(?:[:.](\d{2}))?/i);
-            if (timeMatch || /meeting|rapat|agenda|jadwal/i.test(lower)) {
-                const isTomorrow = /besok/i.test(lower);
+
+            if (timeMatch || dateMatch || /meeting|rapat|agenda|jadwal|schedule|1on1|1-on-1/i.test(lower)) {
+                let targetDate = today;
+                let dateLabel = 'Hari ini';
+
+                if (dateMatch) {
+                    const day = String(dateMatch[1]).padStart(2, '0');
+                    const month = monthMap[dateMatch[2].toLowerCase()];
+                    let rawYear = dateMatch[3] || String(new Date().getFullYear());
+                    if (rawYear.length === 2) rawYear = `20${rawYear}`;
+                    targetDate = `${rawYear}-${month}-${day}`;
+                    dateLabel = formatDateIndo(targetDate);
+                } else if (/besok/i.test(lower)) {
+                    targetDate = tomorrowStr;
+                    dateLabel = `Besok (${formatDateIndo(tomorrowStr)})`;
+                }
+
                 const hour = timeMatch ? String(timeMatch[1]).padStart(2, '0') : '09';
                 const min = (timeMatch && timeMatch[2]) ? timeMatch[2] : '00';
-                const locMatch = text.match(/\bdi\s+([^,.]+)/i);
+
+                // Deteksi lokasi / media rapat secara cerdas
+                let location = '';
+                const hasZoom = /zoom/i.test(lower);
+                const hasGmeet = /google\s*meet|gmeet/i.test(lower);
+                const hasOnline = /online\s*meet|online/i.test(lower);
+                if (hasZoom && hasGmeet) {
+                    location = 'Online (Zoom / Google Meet)';
+                } else if (hasZoom) {
+                    location = 'Online (Zoom)';
+                } else if (hasGmeet) {
+                    location = 'Online (Google Meet)';
+                } else if (hasOnline) {
+                    location = 'Online Meeting';
+                } else {
+                    const locMatch = text.match(/\bdi\s+([^,.]+)/i);
+                    if (locMatch) location = locMatch[1].trim();
+                }
+
+                // Bersihkan kalimat obrolan & tanggal pelaksanaan pertama menjadi judul agenda yang rapi
+                let cleanTitle = text;
+                if (dateMatch) {
+                    cleanTitle = cleanTitle.replace(dateMatch[0], '');
+                }
+                cleanTitle = cleanTitle
+                    .replace(/\b(besok|hari ini|lusa|nanti|jadwalin aja|tolong catat|catat|ada schedule|ada jadwal|jadwal)\b/gi, '')
+                    .replace(/(?:jam|pukul)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:pagi|siang|sore|malam|wib)?/gi, '')
+                    .replace(/\b(online meet|ntah pake|entah pakai|pake|pakai|zoom|google meet|gmeet|atau)\b/gi, '')
+                    .replace(/\b1on1\b/gi, '1-on-1')
+                    // Rapikan tanggal lain yang masih tersisa di dalam judul ke format "04 Jan 2026"
+                    .replace(explicitDateGlobalRegex, (_, d, m, y) => {
+                        const monthIdx = parseInt(monthMap[m.toLowerCase()], 10) - 1;
+                        let fullYear = y || String(new Date().getFullYear());
+                        if (fullYear.length === 2) fullYear = `20${fullYear}`;
+                        return formatShortDateText(d, monthIdx, fullYear);
+                    })
+                    .replace(/[.,]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (cleanTitle.length > 0) {
+                    cleanTitle = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
+                } else {
+                    cleanTitle = 'Agenda Baru';
+                }
+
                 res.schedules.push({
-                    title: text.replace(/^(besok|hari ini|tolong catat|catat)\s+/i, '').trim(),
-                    date: isTomorrow ? tomorrowStr : today,
+                    title: cleanTitle,
+                    date: targetDate,
                     time: `${hour}:${min}`,
-                    location: locMatch ? locMatch[1].trim() : ''
+                    location: location
                 });
-                res.reply = `Siap! Jadwal **"${res.schedules[0].title}"** sudah dicatat untuk **${isTomorrow ? 'besok' : 'hari ini'}** jam **${hour}:${min} WIB** *(Mode Lokal)*.`;
+
+                const locText = location ? ` di **${location}**` : '';
+                res.reply = `Siap! Sudah aku rapikan dan catat:\n• **Agenda:** ${cleanTitle}\n• **Tanggal:** ${dateLabel}\n• **Waktu:** ${hour}:${min} WIB${locText}\n\n*(Mode Lokal — isi API Key Gemini di kode untuk perangkuman AI lebih pintar)*`;
                 return res;
             }
 
@@ -996,9 +1153,14 @@ Tugas kamu:
                             </div>
                         </div>
                     </div>
-                    <button type="button" onclick="window.removeSchedule('${item.id}')" class="text-navy-muted/60 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="Hapus jadwal">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <a href="${buildGoogleCalendarUrl(item)}" target="_blank" rel="noopener noreferrer" class="text-navy-muted/70 hover:text-sage-dark p-1.5 rounded-lg hover:bg-sage-light transition-colors" title="Tambah ke Google Calendar">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        </a>
+                        <button type="button" onclick="window.removeSchedule('${item.id}')" class="text-navy-muted/60 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="Hapus jadwal">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                 </div>
             `).join('');
             lucide.createIcons();
@@ -1369,7 +1531,7 @@ Tugas kamu:
             loginScreen.classList.add('hidden');
             initFirebase();
         } else {
-            loginScreen.classList.remove('hidden');
+            loginScreen.classList.add('hidden');
         }
     </script>
 </body>
