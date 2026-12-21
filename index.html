@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IAI - Daily | Asisten Jadwal & Keuangan Pribadi</title>
+    <title>IAI - Personal AI</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -90,7 +91,7 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col bg-cream">
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col bg-cream">
 
     <!-- Login Overlay Screen -->
     <div id="login-screen" class="fixed inset-0 z-[100] bg-cream flex items-center justify-center p-4">
@@ -134,7 +135,7 @@
             </form>
 
             <p class="text-[11px] text-center text-navy-muted/80 mt-5">
-                Developed by: <span class="font-semibold text-navy">@ibnurszz_</span>
+                Developed by : <span class="font-semibold text-navy">©ibnurszz</span>
             </p>
         </div>
     </div>
@@ -164,12 +165,12 @@
     </header>
 
     <!-- Main Split Layout -->
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative pb-16 lg:pb-0">
+    <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden relative pb-16 lg:pb-0">
         
         <!-- LEFT PANEL: AI Chatbot Interface -->
-        <section id="panel-chat" class="w-full lg:w-[46%] xl:w-[42%] h-full flex flex-col bg-cream border-r border-cream-dark">
+        <section id="panel-chat" class="w-full lg:w-[46%] xl:w-[42%] h-full min-h-0 flex flex-col bg-cream border-r border-cream-dark">
             <!-- Chat Messages Container -->
-            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
                 <!-- Messages injected dynamically -->
             </div>
 
@@ -832,18 +833,56 @@ Tugas kamu:
             }
         }
 
-        // ==========================================
-        // UI RENDERING
-        // ==========================================
-        function formatMarkdownSimple(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/\n/g, '<br>');
+        // Fallback parser lokal jika API Key Gemini belum diisi di Vercel
+        function parseLocalFallback(text) {
+            const lower = text.toLowerCase();
+            const today = getTodayStr();
+            const tomorrowDate = new Date();
+            tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+            const tomorrowStr = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
+
+            const res = { reply: '', schedules: [], transactions: [] };
+
+            // Cek jadwal (misal: ada kata "jam", "besok", "meeting", "rapat", "agenda")
+            const timeMatch = text.match(/(?:jam|pukul)\s*(\d{1,2})(?:[:.](\d{2}))?/i);
+            if (timeMatch || /meeting|rapat|agenda|jadwal/i.test(lower)) {
+                const isTomorrow = /besok/i.test(lower);
+                const hour = timeMatch ? String(timeMatch[1]).padStart(2, '0') : '09';
+                const min = (timeMatch && timeMatch[2]) ? timeMatch[2] : '00';
+                const locMatch = text.match(/\bdi\s+([^,.]+)/i);
+                res.schedules.push({
+                    title: text.replace(/^(besok|hari ini|tolong catat|catat)\s+/i, '').trim(),
+                    date: isTomorrow ? tomorrowStr : today,
+                    time: `${hour}:${min}`,
+                    location: locMatch ? locMatch[1].trim() : ''
+                });
+                res.reply = `Siap! Jadwal **"${res.schedules[0].title}"** sudah dicatat untuk **${isTomorrow ? 'besok' : 'hari ini'}** jam **${hour}:${min} WIB** *(Mode Lokal)*.`;
+                return res;
+            }
+
+            // Cek nominal uang (misal: 25rb, 500rb, 5jt, 1 juta, 50000)
+            const amtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?\b/);
+            if (amtMatch && /beli|makan|kopi|bayar|gaji|dapat|transfer|nabung|tabung|simpan|sisih/i.test(lower)) {
+                let num = parseFloat(amtMatch[1].replace(',', '.'));
+                const unit = amtMatch[2] || '';
+                if (unit.startsWith('jt') || unit.startsWith('juta')) num *= 1000000;
+                else if (unit.startsWith('rb') || unit.startsWith('ribu') || unit === 'k') num *= 1000;
+
+                let type = 'pengeluaran';
+                let category = 'Lainnya';
+                if (/gaji|dapat|transfer|bonus|pemasukan/i.test(lower)) { type = 'pemasukan'; category = 'Gaji'; }
+                else if (/nabung|tabung|simpan|sisih/i.test(lower)) { type = 'tabungan'; category = /darurat/i.test(lower) ? 'Dana Darurat' : 'Tabungan'; }
+                else if (/makan|kopi|minum|jajan/i.test(lower)) { category = 'Makan'; }
+
+                res.transactions.push({ type, amount: Math.round(num), category, description: text, date: today });
+                res.reply = type === 'tabungan'
+                    ? `Sip! **${formatRupiah(num)}** dicatat sebagai **Tabungan** (bukan pengeluaran) dan tetap masuk **Saldo Bersih** *(Mode Lokal)*.`
+                    : `Siap! Transaksi **${type}** sebesar **${formatRupiah(num)}** sudah dicatat *(Mode Lokal)*.`;
+                return res;
+            }
+
+            res.reply = 'Maaf, koneksi AI belum aktif (API key di Vercel masih kosong). Kamu tetap bisa mencatat langsung lewat tombol **Tambah** di tab **Jadwal/Keuangan**, atau isi `apiKey` Gemini di file `index.html`.';
+            return res;
         }
 
         function renderMessages() {
@@ -1118,9 +1157,17 @@ Tugas kamu:
 
                 await saveMessage('assistant', aiRes.reply || 'Siap! Sudah aku catat ya.');
             } catch (err) {
-                console.error("Gemini error:", err);
-                await saveMessage('assistant', 'Maaf, aku sedang mengalami sedikit kendala koneksi ke layanan AI. Pastikan API key sudah terisi jika di-host di luar preview, atau gunakan tombol tambah manual di dashboard ya.');
-                showToast('Gagal memproses pesan AI', 'error');
+                console.warn("Gemini error, menggunakan fallback lokal:", err);
+                const localRes = parseLocalFallback(text);
+                if (localRes.schedules.length > 0) {
+                    for (const s of localRes.schedules) await saveSchedule(s);
+                    showToast(`${localRes.schedules.length} jadwal dicatat (Mode Lokal)!`);
+                }
+                if (localRes.transactions.length > 0) {
+                    for (const t of localRes.transactions) await saveTransaction(t);
+                    showToast(`${localRes.transactions.length} transaksi dicatat (Mode Lokal)!`);
+                }
+                await saveMessage('assistant', localRes.reply);
             } finally {
                 isProcessing = false;
                 chatSubmitBtn.disabled = false;
@@ -1317,3 +1364,4 @@ Tugas kamu:
     </script>
 </body>
 </html>
+```
