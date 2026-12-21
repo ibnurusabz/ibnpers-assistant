@@ -1,10 +1,9 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IAI - Personal AI</title>
+    <title>Ibnu - Personal AI</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -206,8 +205,8 @@
 
             <!-- Chat Input Form -->
             <form id="chat-form" class="p-3 sm:p-4 bg-white border-t border-cream-dark shrink-0">
-                <div class="flex items-end gap-2 bg-cream rounded-2xl border border-cream-dark focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 p-1.5 transition-all">
-                    <textarea id="chat-input" rows="1" placeholder="Ketik jadwal atau pengeluaranmu... (cth: Beli kopi 25rb)" class="flex-1 bg-transparent text-sm text-navy placeholder-navy-muted/70 px-3 py-2 focus:outline-none resize-none max-h-28" required></textarea>
+                <div class="flex items-center gap-2 bg-cream rounded-2xl border border-cream-dark focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 p-1.5 transition-all">
+                    <textarea id="chat-input" rows="1" placeholder="Ketik jadwal atau pengeluaran..." class="flex-1 bg-transparent text-sm text-navy placeholder-navy-muted/70 px-3 py-2 leading-snug focus:outline-none resize-none max-h-28 overflow-y-auto" required></textarea>
                     <button id="chat-submit-btn" type="submit" class="bg-navy hover:bg-navy-light disabled:opacity-50 text-white rounded-xl p-2.5 transition-all shadow-sm shrink-0 flex items-center justify-center" title="Kirim pesan">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -540,6 +539,17 @@
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0
             }).format(num || 0);
+        }
+
+        function formatMarkdownSimple(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
         }
 
         function showToast(text, type = 'success') {
