@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAI - Daily | Asisten Jadwal & Keuangan Pribadi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        sage: {
+                            DEFAULT: '#6B8E78',
+                            light: '#EBF1ED',
+                            dark: '#52705D',
+                        },
+                        cream: {
+                            DEFAULT: '#F7F3EB',
+                            card: '#FFFFFF',
+                            dark: '#EDE6D8',
+                        },
+                        navy: {
+                            DEFAULT: '#1E2D42',
+                            light: '#2D4260',
+                            muted: '#5A6B82',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F3EB;
+            color: #1E2D42;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D5CEBF;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6B8E78;
+        }
+        /* Typing Indicator Animation */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        /* Smooth fade in */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Hide scrollbar on mobile quick chips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-cream">
+
+    <!-- Login Overlay Screen -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-cream flex items-center justify-center p-4">
+        <div class="bg-white border border-cream-dark rounded-3xl shadow-xl w-full max-w-sm p-6 sm:p-8 fade-in">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-sage text-white flex items-center justify-center shadow-md mb-3">
+                    <i data-lucide="shield-check" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-navy tracking-tight">IAI - Daily</h2>
+                <p class="text-xs text-navy-muted mt-1">Silakan masuk untuk mengakses jadwal & keuanganmu</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-username" class="block text-xs font-semibold text-navy mb-1.5">Username</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-navy-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-cream-dark bg-cream/40 text-sm text-navy focus:outline-none focus:bg-white focus:border-sage focus:ring-2 focus:ring-sage/20 transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-semibold text-navy mb-1.5">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-navy-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-cream-dark bg-cream/40 text-sm text-navy focus:outline-none focus:bg-white focus:border-sage focus:ring-2 focus:ring-sage/20 transition-all">
+                        <button type="button" id="toggle-password-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-navy-muted hover:text-navy p-1" title="Lihat/Sembunyikan password">
+                            <i data-lucide="eye" id="toggle-password-icon" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <p id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+                    Username atau password salah.
+                </p>
+
+                <button type="submit" class="w-full bg-navy hover:bg-navy-light text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 mt-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    Masuk ke Aplikasi
+                </button>
+            </form>
+
+            <p class="text-[11px] text-center text-navy-muted/80 mt-5">
+                Developed by: <span class="font-semibold text-navy">@ibnurszz_</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Top Navbar (Header) -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-cream-dark px-4 sm:px-6 py-3 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sage text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-navy text-lg leading-tight tracking-tight">IAI - Daily</h1>
+                <p class="text-xs text-navy-muted flex items-center gap-1.5">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                    <span id="status-text">Menghubungkan...</span>
+                </p>
+            </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-3 text-xs font-medium text-navy-muted bg-cream px-3 py-1.5 rounded-full border border-cream-dark">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-sage"></i>
+            <span id="today-date-display">Memuat tanggal...</span>
+        </div>
+        <button type="button" id="logout-btn" onclick="window.logoutApp()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 px-3 py-1.5 rounded-full transition-all" title="Keluar dari aplikasi">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Keluar</span>
+        </button>
+    </header>
+
+    <!-- Main Split Layout -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative pb-16 lg:pb-0">
+        
+        <!-- LEFT PANEL: AI Chatbot Interface -->
+        <section id="panel-chat" class="w-full lg:w-[46%] xl:w-[42%] h-full flex flex-col bg-cream border-r border-cream-dark">
+            <!-- Chat Messages Container -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <!-- Messages injected dynamically -->
+            </div>
+
+            <!-- Quick Actions Chips -->
+            <div class="px-4 pt-2 pb-1 bg-cream/95 border-t border-cream-dark/60">
+                <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+                    <button type="button" onclick="window.useQuickPrompt('Besok jam 10 ada meeting evaluasi dengan tim HR di ruang rapat')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-sage-light text-navy border border-cream-dark hover:border-sage px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-sage"></i>
+                        Catat Meeting
+                    </button>
+                    <button type="button" onclick="window.useQuickPrompt('Tadi beli kopi 25rb dan makan siang 40rb')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-sage-light text-navy border border-cream-dark hover:border-sage px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="coffee" class="w-3.5 h-3.5 text-amber-600"></i>
+                        Catat Pengeluaran
+                    </button>
+                    <button type="button" onclick="window.useQuickPrompt('Dapat transferan gaji bulan ini 5jt')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-sage-light text-navy border border-cream-dark hover:border-sage px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        Catat Pemasukan
+                    </button>
+                    <button type="button" onclick="window.useQuickPrompt('Nabung 500rb ke dana darurat')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-amber-50 text-navy border border-cream-dark hover:border-amber-400 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-amber-600"></i>
+                        Catat Tabungan
+                    </button>
+                    <button type="button" onclick="window.useQuickPrompt('Jadwal hari ini apa saja?')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-sage-light text-navy border border-cream-dark hover:border-sage px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5 text-navy"></i>
+                        Cek Jadwal Hari Ini
+                    </button>
+                    <button type="button" onclick="window.useQuickPrompt('Berapa total pengeluaran dan saldo bersihku saat ini?')" class="quick-chip shrink-0 text-xs font-medium bg-white hover:bg-sage-light text-navy border border-cream-dark hover:border-sage px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-sage"></i>
+                        Ringkasan Keuangan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Input Form -->
+            <form id="chat-form" class="p-3 sm:p-4 bg-white border-t border-cream-dark shrink-0">
+                <div class="flex items-end gap-2 bg-cream rounded-2xl border border-cream-dark focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 p-1.5 transition-all">
+                    <textarea id="chat-input" rows="1" placeholder="Ketik jadwal atau pengeluaranmu... (cth: Beli kopi 25rb)" class="flex-1 bg-transparent text-sm text-navy placeholder-navy-muted/70 px-3 py-2 focus:outline-none resize-none max-h-28" required></textarea>
+                    <button id="chat-submit-btn" type="submit" class="bg-navy hover:bg-navy-light disabled:opacity-50 text-white rounded-xl p-2.5 transition-all shadow-sm shrink-0 flex items-center justify-center" title="Kirim pesan">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- RIGHT PANEL: Live Dashboard (Jadwal & Keuangan) -->
+        <section id="panel-dashboard" class="hidden lg:flex w-full lg:w-[54%] xl:w-[58%] h-full flex-col bg-[#FAF7F2]">
+            <!-- Desktop Dashboard Tabs -->
+            <div class="hidden lg:flex items-center justify-between px-6 pt-4 pb-0 border-b border-cream-dark bg-white/60">
+                <div class="flex gap-6">
+                    <button type="button" onclick="window.switchDashboardTab('jadwal')" id="tab-btn-jadwal" class="pb-3 text-sm font-semibold border-b-2 border-sage text-navy flex items-center gap-2 transition-colors">
+                        <i data-lucide="calendar-days" class="w-4 h-4 text-sage"></i>
+                        Jadwal & Agenda
+                        <span id="badge-jadwal-count" class="text-[11px] bg-sage-light text-sage-dark px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button type="button" onclick="window.switchDashboardTab('keuangan')" id="tab-btn-keuangan" class="pb-3 text-sm font-medium border-b-2 border-transparent text-navy-muted hover:text-navy flex items-center gap-2 transition-colors">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                        Pencatatan Keuangan
+                        <span id="badge-keuangan-count" class="text-[11px] bg-cream-dark text-navy-muted px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Content Area -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                
+                <!-- VIEW 1: JADWAL & AGENDA -->
+                <div id="view-jadwal" class="space-y-5 fade-in">
+                    <!-- Header & Manual Add Button -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-bold text-navy">Jadwal Kerja & Harian</h2>
+                            <p class="text-xs text-navy-muted mt-0.5">Kelola agenda dan rapat yang tercatat secara otomatis maupun manual.</p>
+                        </div>
+                        <button type="button" onclick="window.openModal('modal-schedule')" class="inline-flex items-center justify-center gap-2 bg-sage hover:bg-sage-dark text-white text-sm font-medium px-4 py-2 rounded-xl transition-all shadow-sm shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Tambah Jadwal
+                        </button>
+                    </div>
+
+                    <!-- Filter Chips -->
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="window.setScheduleFilter('all')" id="filter-all" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-navy text-white transition-all">Semua</button>
+                        <button type="button" onclick="window.setScheduleFilter('today')" id="filter-today" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-cream-dark text-navy-muted hover:border-sage hover:text-navy transition-all">Hari Ini</button>
+                        <button type="button" onclick="window.setScheduleFilter('upcoming')" id="filter-upcoming" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-cream-dark text-navy-muted hover:border-sage hover:text-navy transition-all">Mendatang</button>
+                    </div>
+
+                    <!-- Schedule List Container -->
+                    <div id="schedule-list" class="space-y-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- VIEW 2: PENCATATAN KEUANGAN -->
+                <div id="view-keuangan" class="hidden space-y-5 fade-in">
+                    <!-- Header & Manual Add Button -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-bold text-navy">Pencatatan Keuangan</h2>
+                            <p class="text-xs text-navy-muted mt-0.5">Pantau arus kas masuk, pengeluaran harian, tabungan, dan saldo bersihmu.</p>
+                        </div>
+                        <button type="button" onclick="window.openModal('modal-finance')" class="inline-flex items-center justify-center gap-2 bg-navy hover:bg-navy-light text-white text-sm font-medium px-4 py-2 rounded-xl transition-all shadow-sm shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Tambah Transaksi
+                        </button>
+                    </div>
+
+                    <!-- Summary Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                        <!-- Saldo Bersih (Total Aset) -->
+                        <div class="bg-navy text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-white/5"></div>
+                            <span class="text-xs font-medium text-white/75 flex items-center gap-1.5">
+                                <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                                Saldo Bersih (Aset)
+                            </span>
+                            <p id="summary-balance" class="text-xl font-bold mt-2 tracking-tight">Rp 0</p>
+                            <p id="summary-cash" class="text-[11px] text-white/70 mt-1.5">Kas Siap Pakai: Rp 0</p>
+                        </div>
+                        <!-- Total Pemasukan -->
+                        <div class="bg-white border border-cream-dark rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                            <span class="text-xs font-medium text-navy-muted flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sage"></span>
+                                Pemasukan
+                            </span>
+                            <p id="summary-income" class="text-xl font-bold text-sage-dark mt-2 tracking-tight">Rp 0</p>
+                            <p class="text-[11px] text-navy-muted/70 mt-1.5">Total dana masuk</p>
+                        </div>
+                        <!-- Total Pengeluaran -->
+                        <div class="bg-white border border-cream-dark rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                            <span class="text-xs font-medium text-navy-muted flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                Pengeluaran
+                            </span>
+                            <p id="summary-expense" class="text-xl font-bold text-rose-600 mt-2 tracking-tight">Rp 0</p>
+                            <p class="text-[11px] text-navy-muted/70 mt-1.5">Di luar tabungan</p>
+                        </div>
+                        <!-- Total Tabungan -->
+                        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                            <span class="text-xs font-medium text-amber-800 flex items-center gap-1.5">
+                                <i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-amber-600"></i>
+                                Tabungan
+                            </span>
+                            <p id="summary-savings" class="text-xl font-bold text-amber-700 mt-2 tracking-tight">Rp 0</p>
+                            <p class="text-[11px] text-amber-700/75 mt-1.5">Termasuk saldo bersih</p>
+                        </div>
+                    </div>
+
+                    <!-- Proportion Bar Chart -->
+                    <div class="bg-white border border-cream-dark rounded-2xl p-4 shadow-sm space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+                            <span class="text-navy font-semibold">Proporsi Arus Kas & Tabungan</span>
+                            <div class="flex flex-wrap items-center gap-3 text-navy-muted">
+                                <span id="ratio-income-label" class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sage"></span> Masuk 0%</span>
+                                <span id="ratio-expense-label" class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span> Keluar 0%</span>
+                                <span id="ratio-savings-label" class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Tabungan 0%</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-3.5 bg-cream rounded-full overflow-hidden flex">
+                            <div id="bar-income" class="h-full bg-sage transition-all duration-500" style="width: 34%"></div>
+                            <div id="bar-expense" class="h-full bg-rose-400 transition-all duration-500" style="width: 33%"></div>
+                            <div id="bar-savings" class="h-full bg-amber-400 transition-all duration-500" style="width: 33%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Transaction History -->
+                    <div class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-navy">Riwayat Transaksi</h3>
+                                <span id="tx-count-label" class="text-xs text-navy-muted">0 transaksi</span>
+                            </div>
+                            <!-- Filter Tabs Keuangan -->
+                            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+                                <button type="button" onclick="window.setFinanceFilter('all')" id="fin-filter-all" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-navy text-white transition-all shrink-0">Semua</button>
+                                <button type="button" onclick="window.setFinanceFilter('pemasukan')" id="fin-filter-pemasukan" class="px-3 py-1 rounded-full text-[11px] font-medium bg-white border border-cream-dark text-navy-muted hover:border-sage hover:text-navy transition-all shrink-0">Pemasukan</button>
+                                <button type="button" onclick="window.setFinanceFilter('pengeluaran')" id="fin-filter-pengeluaran" class="px-3 py-1 rounded-full text-[11px] font-medium bg-white border border-cream-dark text-navy-muted hover:border-rose-400 hover:text-navy transition-all shrink-0">Pengeluaran</button>
+                                <button type="button" onclick="window.setFinanceFilter('tabungan')" id="fin-filter-tabungan" class="px-3 py-1 rounded-full text-[11px] font-medium bg-white border border-cream-dark text-navy-muted hover:border-amber-400 hover:text-navy transition-all shrink-0">Tabungan</button>
+                            </div>
+                        </div>
+                        <div id="finance-list" class="space-y-2.5">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-cream-dark px-2 py-1.5 flex items-center justify-around z-30 shadow-lg">
+        <button type="button" onclick="window.switchMobileView('chat')" id="mob-nav-chat" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-sage font-semibold">
+            <i data-lucide="message-square" class="w-5 h-5"></i>
+            <span class="text-[11px]">Chat AI</span>
+        </button>
+        <button type="button" onclick="window.switchMobileView('jadwal')" id="mob-nav-jadwal" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-navy-muted font-medium">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+            <span class="text-[11px]">Jadwal</span>
+        </button>
+        <button type="button" onclick="window.switchMobileView('keuangan')" id="mob-nav-keuangan" class="flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-navy-muted font-medium">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+            <span class="text-[11px]">Keuangan</span>
+        </button>
+    </nav>
+
+    <!-- MODAL: Tambah Jadwal Manual -->
+    <div id="modal-schedule" class="fixed inset-0 bg-navy/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl border border-cream-dark w-full max-w-md shadow-xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-cream-dark flex items-center justify-between bg-cream/50">
+                <h3 class="font-bold text-navy flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 text-sage"></i>
+                    Tambah Jadwal Baru
+                </h3>
+                <button type="button" onclick="window.closeModal('modal-schedule')" class="text-navy-muted hover:text-navy p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="manual-schedule-form" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-navy mb-1">Nama Agenda / Kegiatan</label>
+                    <input type="text" id="ms-title" required placeholder="Cth: Meeting dengan tim desain" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-navy mb-1">Tanggal</label>
+                        <input type="date" id="ms-date" required class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-navy mb-1">Waktu</label>
+                        <input type="time" id="ms-time" required value="09:00" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-navy mb-1">Lokasi / Keterangan (Opsional)</label>
+                    <input type="text" id="ms-location" placeholder="Cth: Ruang rapat lantai 2 / Zoom" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="window.closeModal('modal-schedule')" class="px-4 py-2 rounded-xl text-sm font-medium text-navy-muted hover:bg-cream">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-sage hover:bg-sage-dark text-white shadow-sm">Simpan Jadwal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Tambah Transaksi Manual -->
+    <div id="modal-finance" class="fixed inset-0 bg-navy/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl border border-cream-dark w-full max-w-md shadow-xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-cream-dark flex items-center justify-between bg-cream/50">
+                <h3 class="font-bold text-navy flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-4 h-4 text-sage"></i>
+                    Tambah Transaksi Keuangan
+                </h3>
+                <button type="button" onclick="window.closeModal('modal-finance')" class="text-navy-muted hover:text-navy p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="manual-finance-form" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-navy mb-1">Tipe Transaksi</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="mf-type" value="pengeluaran" checked class="peer sr-only">
+                            <div class="text-center py-2 rounded-xl border border-cream-dark text-xs font-medium peer-checked:bg-rose-50 peer-checked:border-rose-400 peer-checked:text-rose-700 transition-all">Pengeluaran</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="mf-type" value="pemasukan" class="peer sr-only">
+                            <div class="text-center py-2 rounded-xl border border-cream-dark text-xs font-medium peer-checked:bg-sage-light peer-checked:border-sage peer-checked:text-sage-dark transition-all">Pemasukan</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="mf-type" value="tabungan" class="peer sr-only">
+                            <div class="text-center py-2 rounded-xl border border-cream-dark text-xs font-medium peer-checked:bg-amber-50 peer-checked:border-amber-400 peer-checked:text-amber-700 transition-all">Tabungan</div>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-navy mb-1">Keterangan</label>
+                    <input type="text" id="mf-desc" required placeholder="Cth: Beli makan siang / Nabung dana darurat" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-navy mb-1">Nominal (Rp)</label>
+                        <input type="number" id="mf-amount" required min="1" placeholder="25000" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-navy mb-1">Kategori</label>
+                        <select id="mf-category" class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm bg-white focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                            <option value="Makan">Makan</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Kerja">Kerja</option>
+                            <option value="Gaji">Gaji</option>
+                            <option value="Tabungan">Tabungan</option>
+                            <option value="Dana Darurat">Dana Darurat</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-navy mb-1">Tanggal</label>
+                    <input type="date" id="mf-date" required class="w-full px-3.5 py-2 rounded-xl border border-cream-dark text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="window.closeModal('modal-finance')" class="px-4 py-2 rounded-xl text-sm font-medium text-navy-muted hover:bg-cream">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-navy hover:bg-navy-light text-white shadow-sm">Simpan Transaksi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic with Firebase & Gemini API -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // STATE & GLOBAL VARIABLES
+        // ==========================================
+        // Kredensial login sederhana (ubah sesuai kebutuhanmu)
+        const APP_AUTH = {
+            username: 'ibnu',
+            password: 'ibnupers26'
+        };
+        let isAuthenticated = sessionStorage.getItem('iai_daily_auth') === 'true';
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'iai-daily-assistant';
+
+        let schedules = [];
+        let transactions = [];
+        let messages = [];
+        let scheduleFilter = 'all';
+        let financeFilter = 'all';
+        let isProcessing = false;
+
+        // Normalisasi tipe transaksi (mendukung format lama income/expense dan baru pemasukan/pengeluaran/tabungan)
+        function normalizeTxType(type) {
+            const t = String(type || '').toLowerCase();
+            if (t === 'income' || t === 'pemasukan') return 'pemasukan';
+            if (t === 'tabungan' || t === 'savings' || t === 'saving') return 'tabungan';
+            return 'pengeluaran';
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const date = new Date(parts[0], parts[1] - 1, parts[2]);
+            return date.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(num || 0);
+        }
+
+        function showToast(text, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-navy';
+            el.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 fade-in pointer-events-auto`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 text-sage-light"></i><span>${text}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 3000);
+        }
+
+        // Update date header
+        document.getElementById('today-date-display').textContent = new Date().toLocaleDateString('id-ID', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+        document.getElementById('ms-date').value = getTodayStr();
+        document.getElementById('mf-date').value = getTodayStr();
+
+        // ==========================================
+        // FIREBASE INITIALIZATION & SYNC
+        // ==========================================
+        async function initFirebase() {
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    throw new Error("Firebase config tidak tersedia di environment.");
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate FIRST before any Firestore query
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                statusDot.className = 'w-2 h-2 rounded-full bg-sage inline-block';
+                statusText.textContent = 'Tersimpan di Cloud';
+
+                setupRealtimeListeners();
+            } catch (err) {
+                console.warn("Firebase offline fallback:", err.message);
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+                statusText.textContent = 'Mode Sesi Lokal';
+                seedWelcomeMessageIfEmpty();
+                renderAll();
+            }
+        }
+
+        function getUserCol(colName) {
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, colName);
+        }
+
+        function setupRealtimeListeners() {
+            if (!currentUser || !db) return;
+
+            onSnapshot(getUserCol('schedules'), (snap) => {
+                schedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                schedules.sort((a, b) => {
+                    const keyA = `${a.date || ''} ${a.time || ''}`;
+                    const keyB = `${b.date || ''} ${b.time || ''}`;
+                    return keyA.localeCompare(keyB);
+                });
+                renderSchedules();
+            }, (err) => console.error("Schedules listener error:", err));
+
+            onSnapshot(getUserCol('transactions'), (snap) => {
+                transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                transactions.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderFinance();
+            }, (err) => console.error("Transactions listener error:", err));
+
+            onSnapshot(getUserCol('messages'), (snap) => {
+                messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                messages.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                seedWelcomeMessageIfEmpty();
+                renderMessages();
+            }, (err) => console.error("Messages listener error:", err));
+        }
+
+        function seedWelcomeMessageIfEmpty() {
+            if (messages.length === 0) {
+                messages = [{
+                    id: 'welcome-msg',
+                    role: 'assistant',
+                    text: 'Halo! Aku **IAI - Daily**, asisten pribadi kamu. ✨\n\nKamu bisa langsung ngobrol santai untuk:\n• **Mencatat jadwal:** *"Besok jam 10 ada meeting dengan tim HR di ruang rapat"*\n• **Mencatat pengeluaran:** *"Tadi beli kopi 25rb dan makan siang 40rb"*\n• **Mencatat pemasukan:** *"Dapat gaji 5jt"*\n• **Mencatat tabungan:** *"Nabung 500rb ke dana darurat"* *(tidak mengurangi saldo bersih!)*\n• **Cek ringkasan:** *"Jadwal hari ini apa saja?"* atau *"Berapa saldo bersihku?"*',
+                    createdAt: Date.now()
+                }];
+                renderMessages();
+            }
+        }
+
+        // ==========================================
+        // DATA CRUD HELPERS
+        // ==========================================
+        async function saveSchedule(item) {
+            const payload = {
+                title: item.title || 'Agenda Baru',
+                date: item.date || getTodayStr(),
+                time: item.time || '09:00',
+                location: item.location || '',
+                completed: false,
+                createdAt: Date.now()
+            };
+            if (db && currentUser) {
+                await addDoc(getUserCol('schedules'), payload);
+            } else {
+                schedules.push({ id: crypto.randomUUID(), ...payload });
+                schedules.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+                renderSchedules();
+            }
+        }
+
+        async function toggleSchedule(id, currentStatus) {
+            if (db && currentUser) {
+                await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules', id), {
+                    completed: !currentStatus
+                });
+            } else {
+                const target = schedules.find(s => s.id === id);
+                if (target) target.completed = !currentStatus;
+                renderSchedules();
+            }
+        }
+
+        async function removeSchedule(id) {
+            if (db && currentUser) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules', id));
+            } else {
+                schedules = schedules.filter(s => s.id !== id);
+                renderSchedules();
+            }
+            showToast('Jadwal berhasil dihapus');
+        }
+
+        async function saveTransaction(item) {
+            const normalizedType = normalizeTxType(item.type);
+            const defaultCat = normalizedType === 'pemasukan' ? 'Gaji' : (normalizedType === 'tabungan' ? 'Tabungan' : 'Lainnya');
+            const payload = {
+                type: normalizedType,
+                amount: Number(item.amount) || 0,
+                category: item.category || defaultCat,
+                description: item.description || 'Transaksi',
+                date: item.date || getTodayStr(),
+                createdAt: Date.now()
+            };
+            if (db && currentUser) {
+                await addDoc(getUserCol('transactions'), payload);
+            } else {
+                transactions.unshift({ id: crypto.randomUUID(), ...payload });
+                renderFinance();
+            }
+        }
+
+        async function removeTransaction(id) {
+            if (db && currentUser) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'transactions', id));
+            } else {
+                transactions = transactions.filter(t => t.id !== id);
+                renderFinance();
+            }
+            showToast('Transaksi berhasil dihapus');
+        }
+
+        async function saveMessage(role, text) {
+            const payload = {
+                role,
+                text,
+                createdAt: Date.now()
+            };
+            if (db && currentUser) {
+                await addDoc(getUserCol('messages'), payload);
+            } else {
+                messages.push({ id: crypto.randomUUID(), ...payload });
+                renderMessages();
+            }
+        }
+
+        // ==========================================
+        // GEMINI API INTEGRATION (Natural Language Parsing)
+        // ==========================================
+        async function callGeminiAPI(userText) {
+            const today = getTodayStr();
+            const totalIncome = transactions.filter(t => normalizeTxType(t.type) === 'pemasukan').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const totalExpense = transactions.filter(t => normalizeTxType(t.type) === 'pengeluaran').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const totalSavings = transactions.filter(t => normalizeTxType(t.type) === 'tabungan').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const netBalance = totalIncome - totalExpense;
+            const cashAvailable = netBalance - totalSavings;
+
+            const systemPrompt = `Kamu adalah IAI - Daily, asisten pribadi yang ramah, cerdas, dan berbahasa Indonesia untuk mencatat jadwal kerja/harian serta keuangan pribadi.
+Tanggal hari ini adalah: ${today}.
+
+Konteks data pengguna saat ini:
+- Total Pemasukan: ${formatRupiah(totalIncome)}
+- Total Pengeluaran (di luar tabungan): ${formatRupiah(totalExpense)}
+- Total Tabungan (termasuk dalam aset): ${formatRupiah(totalSavings)}
+- Saldo Bersih / Total Aset (Pemasukan - Pengeluaran): ${formatRupiah(netBalance)}
+- Kas Siap Pakai (Saldo Bersih - Tabungan): ${formatRupiah(cashAvailable)}
+- Daftar Jadwal: ${JSON.stringify(schedules.map(s => ({ title: s.title, date: s.date, time: s.time, location: s.location, completed: s.completed })))}
+- Riwayat Transaksi Terbaru: ${JSON.stringify(transactions.slice(0, 10).map(t => ({ type: normalizeTxType(t.type), desc: t.description, amount: t.amount, category: t.category, date: t.date })))}
+
+Tugas kamu:
+1. Jika pengguna meminta mencatat jadwal/meeting/agenda, ekstrak ke array "schedules". Ubah kata waktu relatif seperti "besok", "lusa", "hari ini" menjadi format tanggal YYYY-MM-DD berdasarkan tanggal hari ini (${today}).
+2. Jika pengguna meminta mencatat transaksi keuangan (bisa lebih dari satu item dalam satu kalimat), ekstrak ke array "transactions" dengan 3 tipe:
+   - "pemasukan": uang masuk (gaji, bonus, transferan, dll).
+   - "pengeluaran": uang keluar untuk konsumsi/biaya (beli kopi, makan, transport, bayar tagihan, dll).
+   - "tabungan": uang yang disisihkan untuk ditabung (contoh: "Nabung 500rb hari ini", "Sisihkan 1 juta ke tabungan dana darurat", "Simpan 200.000 buat nikah"). **PENTING**: JANGAN masukkan niat menabung sebagai "pengeluaran", wajib gunakan type: "tabungan"!
+3. Ubah angka seperti "25rb" -> 25000, "500rb" -> 500000, "1 juta" / "1jt" -> 1000000.
+4. Kategori transaksi harus salah satu dari: "Makan", "Transport", "Kerja", "Gaji", "Tabungan", "Dana Darurat", "Lainnya".
+5. Jika pengguna mencatat tabungan, pada field "reply" wajib tegaskan dengan ramah bahwa uang tersebut dicatat sebagai **Tabungan** (bukan pengeluaran) dan tetap dihitung dalam **Saldo Bersih (Total Aset)**.
+6. Jika pengguna bertanya tentang jadwal hari ini, ringkasan keuangan, saldo bersih, tabungan, atau kas siap pakai, jawab dengan ramah dan akurat berdasarkan konteks data di atas pada field "reply".`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            reply: { type: "STRING" },
+                            schedules: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "STRING" },
+                                        date: { type: "STRING" },
+                                        time: { type: "STRING" },
+                                        location: { type: "STRING" }
+                                    },
+                                    required: ["title", "date", "time"]
+                                }
+                            },
+                            transactions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        type: { type: "STRING", enum: ["pemasukan", "pengeluaran", "tabungan"] },
+                                        amount: { type: "NUMBER" },
+                                        category: { type: "STRING", enum: ["Makan", "Transport", "Kerja", "Gaji", "Tabungan", "Dana Darurat", "Lainnya"] },
+                                        description: { type: "STRING" },
+                                        date: { type: "STRING" }
+                                    },
+                                    required: ["type", "amount", "category", "description", "date"]
+                                }
+                            }
+                        },
+                        required: ["reply", "schedules", "transactions"]
+                    }
+                }
+            };
+
+            // Isi API key Gemini kamu di sini jika di-host secara mandiri di Vercel
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Respons AI kosong");
+                    return JSON.parse(text);
+                } catch (err) {
+                    if (attempt === 2) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // ==========================================
+        // UI RENDERING
+        // ==========================================
+        function formatMarkdownSimple(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+
+            messages.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} fade-in`;
+
+                if (isUser) {
+                    wrapper.innerHTML = `
+                        <div class="max-w-[85%] sm:max-w-[78%] bg-navy text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm shadow-sm leading-relaxed">
+                            ${formatMarkdownSimple(msg.text)}
+                        </div>
+                    `;
+                } else {
+                    wrapper.innerHTML = `
+                        <div class="flex items-start gap-2.5 max-w-[88%] sm:max-w-[82%]">
+                            <div class="w-8 h-8 rounded-full bg-sage-light border border-sage/30 text-sage flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <div class="bg-white border border-cream-dark text-navy rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm shadow-sm leading-relaxed">
+                                ${formatMarkdownSimple(msg.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+                container.appendChild(wrapper);
+            });
+
+            if (isProcessing) {
+                const typing = document.createElement('div');
+                typing.id = 'typing-indicator';
+                typing.className = 'flex justify-start fade-in';
+                typing.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-sage-light border border-sage/30 text-sage flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-white border border-cream-dark rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-sage typing-dot"></span>
+                            <span class="w-2 h-2 rounded-full bg-sage typing-dot"></span>
+                            <span class="w-2 h-2 rounded-full bg-sage typing-dot"></span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(typing);
+            }
+
+            lucide.createIcons();
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderSchedules() {
+            const container = document.getElementById('schedule-list');
+            const badge = document.getElementById('badge-jadwal-count');
+            const today = getTodayStr();
+
+            const filtered = schedules.filter(s => {
+                if (scheduleFilter === 'today') return s.date === today;
+                if (scheduleFilter === 'upcoming') return s.date >= today && !s.completed;
+                return true;
+            });
+
+            badge.textContent = schedules.filter(s => !s.completed).length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white border border-dashed border-cream-dark rounded-2xl p-8 text-center">
+                        <div class="w-12 h-12 rounded-full bg-sage-light text-sage flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-navy">Belum ada jadwal di kategori ini</p>
+                        <p class="text-xs text-navy-muted mt-1">Ketik pesan di chat AI atau klik "Tambah Jadwal" untuk mulai mencatat.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="group bg-white border border-cream-dark hover:border-sage/50 rounded-2xl p-4 shadow-sm flex items-start justify-between gap-3 transition-all ${item.completed ? 'opacity-65' : ''}">
+                    <div class="flex items-start gap-3 flex-1 min-w-0">
+                        <button type="button" onclick="window.toggleSchedule('${item.id}', ${item.completed})" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${item.completed ? 'bg-sage border-sage text-white' : 'border-navy-muted/40 hover:border-sage'}">
+                            ${item.completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                        </button>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold text-navy ${item.completed ? 'line-through text-navy-muted' : ''}">${item.title}</p>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-navy-muted">
+                                <span class="flex items-center gap-1 font-medium ${item.date === today ? 'text-sage-dark' : ''}">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                    ${item.date === today ? 'Hari Ini' : formatDateIndo(item.date)}
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    ${item.time} WIB
+                                </span>
+                                ${item.location ? `<span class="flex items-center gap-1 truncate max-w-[200px]"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>${item.location}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.removeSchedule('${item.id}')" class="text-navy-muted/60 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="Hapus jadwal">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderFinance() {
+            const totalIncome = transactions.filter(t => normalizeTxType(t.type) === 'pemasukan').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const totalExpense = transactions.filter(t => normalizeTxType(t.type) === 'pengeluaran').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const totalSavings = transactions.filter(t => normalizeTxType(t.type) === 'tabungan').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const netBalance = totalIncome - totalExpense;
+            const cashAvailable = netBalance - totalSavings;
+
+            document.getElementById('summary-balance').textContent = formatRupiah(netBalance);
+            document.getElementById('summary-cash').textContent = `Kas Siap Pakai: ${formatRupiah(cashAvailable)}`;
+            document.getElementById('summary-income').textContent = formatRupiah(totalIncome);
+            document.getElementById('summary-expense').textContent = formatRupiah(totalExpense);
+            document.getElementById('summary-savings').textContent = formatRupiah(totalSavings);
+            document.getElementById('badge-keuangan-count').textContent = transactions.length;
+
+            const totalFlow = totalIncome + totalExpense + totalSavings;
+            const incPct = totalFlow > 0 ? Math.round((totalIncome / totalFlow) * 100) : 34;
+            const expPct = totalFlow > 0 ? Math.round((totalExpense / totalFlow) * 100) : 33;
+            const savPct = totalFlow > 0 ? Math.max(0, 100 - incPct - expPct) : 33;
+
+            document.getElementById('bar-income').style.width = `${incPct}%`;
+            document.getElementById('bar-expense').style.width = `${expPct}%`;
+            document.getElementById('bar-savings').style.width = `${savPct}%`;
+            document.getElementById('ratio-income-label').innerHTML = `<span class="w-2 h-2 rounded-full bg-sage"></span> Masuk ${totalFlow > 0 ? incPct : 0}%`;
+            document.getElementById('ratio-expense-label').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Keluar ${totalFlow > 0 ? expPct : 0}%`;
+            document.getElementById('ratio-savings-label').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Tabungan ${totalFlow > 0 ? savPct : 0}%`;
+
+            const filtered = transactions.filter(t => {
+                if (financeFilter === 'all') return true;
+                return normalizeTxType(t.type) === financeFilter;
+            });
+
+            document.getElementById('tx-count-label').textContent = `${filtered.length} transaksi`;
+
+            const container = document.getElementById('finance-list');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white border border-dashed border-cream-dark rounded-2xl p-8 text-center">
+                        <div class="w-12 h-12 rounded-full bg-sage-light text-sage flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="receipt" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-navy">Belum ada catatan pada filter ini</p>
+                        <p class="text-xs text-navy-muted mt-1">Coba ketik: "Tadi beli kopi 25rb" atau "Nabung 500rb" di chat AI.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const catIcons = {
+                Makan: 'utensils',
+                Transport: 'car',
+                Kerja: 'briefcase',
+                Gaji: 'banknote',
+                Tabungan: 'piggy-bank',
+                'Dana Darurat': 'shield-check',
+                Lainnya: 'tag'
+            };
+
+            container.innerHTML = filtered.map(t => {
+                const txType = normalizeTxType(t.type);
+                const isInc = txType === 'pemasukan';
+                const isSav = txType === 'tabungan';
+                const icon = isSav ? 'piggy-bank' : (catIcons[t.category] || 'tag');
+
+                const iconBoxClass = isInc
+                    ? 'bg-sage-light text-sage-dark'
+                    : (isSav ? 'bg-amber-50 text-amber-600 border border-amber-200/70' : 'bg-rose-50 text-rose-500');
+
+                const amountClass = isInc
+                    ? 'text-sage-dark'
+                    : (isSav ? 'text-amber-700' : 'text-rose-600');
+
+                const amountPrefix = isInc ? '+ ' : (isSav ? '' : '- ');
+                const badgeHtml = isSav
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[10px]">Tabungan</span>`
+                    : '';
+
+                return `
+                    <div class="bg-white border ${isSav ? 'border-amber-200/80' : 'border-cream-dark'} hover:border-sage/40 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 transition-all">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}">
+                                <i data-lucide="${icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-navy truncate">${t.description}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 text-xs text-navy-muted mt-0.5">
+                                    ${badgeHtml}
+                                    <span class="px-2 py-0.5 rounded-full bg-cream font-medium text-[11px]">${t.category}</span>
+                                    <span>${formatDateIndo(t.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-sm font-bold ${amountClass}">
+                                ${amountPrefix}${formatRupiah(t.amount)}
+                            </span>
+                            <button type="button" onclick="window.removeTransaction('${t.id}')" class="text-navy-muted/60 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="Hapus transaksi">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderAll() {
+            renderMessages();
+            renderSchedules();
+            renderFinance();
+        }
+
+        // ==========================================
+        // EVENT HANDLERS
+        // ==========================================
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatSubmitBtn = document.getElementById('chat-submit-btn');
+
+        chatInput.addEventListener('input', () => {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = Math.min(chatInput.scrollHeight, 112) + 'px';
+        });
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.requestSubmit();
+            }
+        });
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text || isProcessing) return;
+
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            isProcessing = true;
+            chatSubmitBtn.disabled = true;
+
+            await saveMessage('user', text);
+            renderMessages();
+
+            try {
+                const aiRes = await callGeminiAPI(text);
+
+                if (Array.isArray(aiRes.schedules) && aiRes.schedules.length > 0) {
+                    for (const s of aiRes.schedules) {
+                        await saveSchedule(s);
+                    }
+                    showToast(`${aiRes.schedules.length} jadwal berhasil dicatat!`);
+                }
+
+                if (Array.isArray(aiRes.transactions) && aiRes.transactions.length > 0) {
+                    for (const t of aiRes.transactions) {
+                        await saveTransaction(t);
+                    }
+                    showToast(`${aiRes.transactions.length} transaksi berhasil dicatat!`);
+                }
+
+                await saveMessage('assistant', aiRes.reply || 'Siap! Sudah aku catat ya.');
+            } catch (err) {
+                console.error("Gemini error:", err);
+                await saveMessage('assistant', 'Maaf, aku sedang mengalami sedikit kendala koneksi ke layanan AI. Pastikan API key sudah terisi jika di-host di luar preview, atau gunakan tombol tambah manual di dashboard ya.');
+                showToast('Gagal memproses pesan AI', 'error');
+            } finally {
+                isProcessing = false;
+                chatSubmitBtn.disabled = false;
+                renderMessages();
+            }
+        });
+
+        // Manual Schedule Form
+        document.getElementById('manual-schedule-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await saveSchedule({
+                title: document.getElementById('ms-title').value.trim(),
+                date: document.getElementById('ms-date').value,
+                time: document.getElementById('ms-time').value,
+                location: document.getElementById('ms-location').value.trim()
+            });
+            e.target.reset();
+            document.getElementById('ms-date').value = getTodayStr();
+            document.getElementById('ms-time').value = '09:00';
+            window.closeModal('modal-schedule');
+            showToast('Jadwal manual ditambahkan!');
+        });
+
+        // Manual Finance Form
+        document.getElementById('manual-finance-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const type = document.querySelector('input[name="mf-type"]:checked').value;
+            await saveTransaction({
+                type,
+                description: document.getElementById('mf-desc').value.trim(),
+                amount: Number(document.getElementById('mf-amount').value),
+                category: document.getElementById('mf-category').value,
+                date: document.getElementById('mf-date').value
+            });
+            e.target.reset();
+            document.getElementById('mf-date').value = getTodayStr();
+            window.closeModal('modal-finance');
+            showToast('Transaksi manual ditambahkan!');
+        });
+
+        // Global UI helpers
+        window.useQuickPrompt = (prompt) => {
+            chatInput.value = prompt;
+            chatInput.focus();
+            chatForm.requestSubmit();
+        };
+
+        window.toggleSchedule = toggleSchedule;
+        window.removeSchedule = removeSchedule;
+        window.removeTransaction = removeTransaction;
+
+        window.setScheduleFilter = (filter) => {
+            scheduleFilter = filter;
+            ['all', 'today', 'upcoming'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-navy text-white transition-all';
+                } else {
+                    btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-cream-dark text-navy-muted hover:border-sage hover:text-navy transition-all';
+                }
+            });
+            renderSchedules();
+        };
+
+        window.setFinanceFilter = (filter) => {
+            financeFilter = filter;
+            ['all', 'pemasukan', 'pengeluaran', 'tabungan'].forEach(f => {
+                const btn = document.getElementById(`fin-filter-${f}`);
+                if (!btn) return;
+                if (f === filter) {
+                    const activeColor = f === 'tabungan' ? 'bg-amber-600' : (f === 'pemasukan' ? 'bg-sage' : (f === 'pengeluaran' ? 'bg-rose-600' : 'bg-navy'));
+                    btn.className = `px-3 py-1 rounded-full text-[11px] font-semibold ${activeColor} text-white transition-all shrink-0`;
+                } else {
+                    btn.className = 'px-3 py-1 rounded-full text-[11px] font-medium bg-white border border-cream-dark text-navy-muted hover:border-sage hover:text-navy transition-all shrink-0';
+                }
+            });
+            renderFinance();
+        };
+
+        window.switchDashboardTab = (tab) => {
+            const viewJadwal = document.getElementById('view-jadwal');
+            const viewKeuangan = document.getElementById('view-keuangan');
+            const btnJadwal = document.getElementById('tab-btn-jadwal');
+            const btnKeuangan = document.getElementById('tab-btn-keuangan');
+
+            if (tab === 'jadwal') {
+                viewJadwal.classList.remove('hidden');
+                viewKeuangan.classList.add('hidden');
+                btnJadwal.className = 'pb-3 text-sm font-semibold border-b-2 border-sage text-navy flex items-center gap-2 transition-colors';
+                btnKeuangan.className = 'pb-3 text-sm font-medium border-b-2 border-transparent text-navy-muted hover:text-navy flex items-center gap-2 transition-colors';
+            } else {
+                viewJadwal.classList.add('hidden');
+                viewKeuangan.classList.remove('hidden');
+                btnKeuangan.className = 'pb-3 text-sm font-semibold border-b-2 border-sage text-navy flex items-center gap-2 transition-colors';
+                btnJadwal.className = 'pb-3 text-sm font-medium border-b-2 border-transparent text-navy-muted hover:text-navy flex items-center gap-2 transition-colors';
+            }
+            lucide.createIcons();
+        };
+
+        window.switchMobileView = (view) => {
+            const panelChat = document.getElementById('panel-chat');
+            const panelDashboard = document.getElementById('panel-dashboard');
+            const navChat = document.getElementById('mob-nav-chat');
+            const navJadwal = document.getElementById('mob-nav-jadwal');
+            const navKeuangan = document.getElementById('mob-nav-keuangan');
+
+            [navChat, navJadwal, navKeuangan].forEach(el => {
+                el.className = 'flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-navy-muted font-medium';
+            });
+
+            if (view === 'chat') {
+                panelChat.classList.remove('hidden');
+                panelChat.classList.add('flex');
+                panelDashboard.classList.add('hidden');
+                panelDashboard.classList.remove('flex');
+                navChat.className = 'flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-sage font-semibold';
+            } else {
+                panelChat.classList.add('hidden');
+                panelChat.classList.remove('flex');
+                panelDashboard.classList.remove('hidden');
+                panelDashboard.classList.add('flex');
+                window.switchDashboardTab(view);
+                if (view === 'jadwal') {
+                    navJadwal.className = 'flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-sage font-semibold';
+                } else {
+                    navKeuangan.className = 'flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-sage font-semibold';
+                }
+            }
+        };
+
+        window.openModal = (id) => {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeModal = (id) => {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        // Start App
+        const loginScreen = document.getElementById('login-screen');
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+        const loginPassword = document.getElementById('login-password');
+        const togglePasswordBtn = document.getElementById('toggle-password-btn');
+        const togglePasswordIcon = document.getElementById('toggle-password-icon');
+
+        togglePasswordBtn.addEventListener('click', () => {
+            const isHidden = loginPassword.type === 'password';
+            loginPassword.type = isHidden ? 'text' : 'password';
+            togglePasswordIcon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userVal = document.getElementById('login-username').value.trim();
+            const passVal = loginPassword.value;
+
+            if (userVal === APP_AUTH.username && passVal === APP_AUTH.password) {
+                isAuthenticated = true;
+                sessionStorage.setItem('iai_daily_auth', 'true');
+                loginError.classList.add('hidden');
+                loginScreen.classList.add('hidden');
+                showToast(`Selamat datang, ${userVal}!`);
+                initFirebase();
+            } else {
+                loginError.classList.remove('hidden');
+                loginPassword.value = '';
+                loginPassword.focus();
+            }
+        });
+
+        window.logoutApp = () => {
+            isAuthenticated = false;
+            sessionStorage.removeItem('iai_daily_auth');
+            loginForm.reset();
+            loginError.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+            showToast('Kamu telah keluar dari aplikasi.');
+        };
+
+        lucide.createIcons();
+        if (isAuthenticated) {
+            loginScreen.classList.add('hidden');
+            initFirebase();
+        } else {
+            loginScreen.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
